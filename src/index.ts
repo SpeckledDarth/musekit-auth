@@ -8,6 +8,8 @@ export { SignupForm } from "./components/SignupForm";
 export { PasswordResetForm } from "./components/PasswordResetForm";
 export { OAuthCallback } from "./components/OAuthCallback";
 export { OAuthButtons } from "./components/OAuthButtons";
+export { CaptchaWidget } from "./components/CaptchaWidget";
+export type { CaptchaWidgetProps, CaptchaWidgetRef } from "./components/CaptchaWidget";
 
 export { authMiddleware } from "./middleware";
 

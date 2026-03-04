@@ -1,23 +1,32 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import { Button } from "@musekit/design-system";
 import { Input } from "@musekit/design-system";
 import { Label } from "@musekit/design-system";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@musekit/design-system";
 import { useAuth } from "../provider";
 import { OAuthButtons } from "./OAuthButtons";
+import { CaptchaWidget, type CaptchaWidgetRef } from "./CaptchaWidget";
+
+type CaptchaProvider = "hcaptcha" | "recaptcha-v2" | "recaptcha-v3" | "turnstile";
 
 interface SignupFormProps {
   onSuccess?: () => void;
   redirectTo?: string;
   featureToggles?: Record<string, boolean>;
+  captchaEnabled?: boolean;
+  captchaProvider?: CaptchaProvider;
+  captchaSiteKey?: string;
 }
 
 export function SignupForm({
   onSuccess,
   redirectTo,
   featureToggles,
+  captchaEnabled = false,
+  captchaProvider = "hcaptcha",
+  captchaSiteKey = "",
 }: SignupFormProps) {
   const { signUp } = useAuth();
   const [email, setEmail] = useState("");
@@ -26,6 +35,13 @@ export function SignupForm({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<CaptchaWidgetRef>(null);
+
+  const needsInteractiveCaptcha =
+    captchaEnabled && captchaProvider !== "recaptcha-v3";
+  const submitDisabled =
+    loading || (needsInteractiveCaptcha && !captchaToken);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -44,9 +60,15 @@ export function SignupForm({
     setLoading(true);
 
     try {
-      const { error: err } = await signUp(email, password);
+      const { error: err } = await signUp(
+        email,
+        password,
+        captchaEnabled ? captchaToken ?? undefined : undefined
+      );
       if (err) {
         setError(err.message);
+        captchaRef.current?.reset();
+        setCaptchaToken(null);
       } else {
         setEmailSent(true);
         onSuccess?.();
@@ -143,7 +165,23 @@ export function SignupForm({
             />
           </div>
 
-          <Button type="submit" className="w-full" loading={loading}>
+          {captchaEnabled && captchaSiteKey && (
+            <CaptchaWidget
+              ref={captchaRef}
+              provider={captchaProvider}
+              siteKey={captchaSiteKey}
+              onVerify={(token) => setCaptchaToken(token)}
+              onError={(err) => setError(`CAPTCHA error: ${err}`)}
+              onExpire={() => setCaptchaToken(null)}
+            />
+          )}
+
+          <Button
+            type="submit"
+            className="w-full"
+            loading={loading}
+            disabled={submitDisabled}
+          >
             Create account
           </Button>
         </form>

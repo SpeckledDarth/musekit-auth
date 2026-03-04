@@ -2,7 +2,7 @@
 
 ## Overview
 
-Authentication module for the MuseKit SaaS platform. Provides login, signup, OAuth, password reset, Next.js middleware, and route protection guards, all built on Supabase Auth.
+Authentication module for the MuseKit SaaS platform. Provides login, signup, OAuth, password reset, CAPTCHA verification, Next.js middleware, and route protection guards, all built on Supabase Auth.
 
 ## Project Structure
 
@@ -14,16 +14,20 @@ src/
   guards.ts                — withAuth, withRole HOCs (client-side)
   server.ts                — requireAuth server-side auth check
   components/
-    LoginForm.tsx            — Login with email/password, OAuth, magic link
-    SignupForm.tsx            — Registration with email verification
+    LoginForm.tsx            — Login with email/password, OAuth, magic link, CAPTCHA
+    SignupForm.tsx            — Registration with email verification, CAPTCHA
     PasswordResetForm.tsx    — Reset request + new password confirmation
     OAuthCallback.tsx        — OAuth redirect handler
     OAuthButtons.tsx         — Configurable OAuth provider buttons
+    CaptchaWidget.tsx        — Shared CAPTCHA component (hCaptcha, reCAPTCHA v2/v3, Turnstile)
   index.ts                 — Barrel export
 
 preview/                   — Vite-based component preview app
   main.tsx
   preview.css              — Tailwind CSS entry + preview layout
+
+docs/                      — Planning and design documents
+  captcha-integration-plan.md
 
 index.html                 — Preview app entry HTML
 vite.preview.config.ts     — Vite config for preview (port 5000)
@@ -59,3 +63,15 @@ postcss.config.js          — PostCSS configuration
 ## Form Components
 
 All form components use `@musekit/design-system` primitives (Button, Input, Card, Label). OAuth provider buttons are controlled by `featureToggles` prop which maps to the `feature_toggles` Supabase table.
+
+## CAPTCHA Support
+
+LoginForm and SignupForm accept optional CAPTCHA props:
+
+- `captchaEnabled` — whether to show CAPTCHA (default: false)
+- `captchaProvider` — `'hcaptcha'`, `'recaptcha-v2'`, `'recaptcha-v3'`, or `'turnstile'`
+- `captchaSiteKey` — the site key for the chosen provider
+
+When disabled (default), forms behave exactly as before. When enabled, the CAPTCHA widget renders above the submit button, submit is blocked until verified (for interactive providers), and the token is passed to Supabase Auth. CAPTCHA scripts are dynamically loaded only when the component is mounted.
+
+The `CaptchaWidget` component is also exported standalone for custom use cases.

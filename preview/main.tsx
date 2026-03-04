@@ -10,8 +10,11 @@ import { AuthProvider } from "../src/provider";
 
 type View = "login" | "signup" | "reset-request" | "reset-confirm" | "callback";
 
+const HCAPTCHA_TEST_SITE_KEY = "10000000-ffff-ffff-ffff-000000000001";
+
 function PreviewApp() {
   const [view, setView] = useState<View>("login");
+  const [captchaEnabled, setCaptchaEnabled] = useState(false);
 
   const navItems: { id: View; label: string }[] = [
     { id: "login", label: "Login" },
@@ -39,11 +42,29 @@ function PreviewApp() {
               {item.label}
             </button>
           ))}
+          <button
+            className={`preview-nav-btn ${captchaEnabled ? "active" : ""}`}
+            onClick={() => setCaptchaEnabled(!captchaEnabled)}
+          >
+            {captchaEnabled ? "CAPTCHA: ON" : "CAPTCHA: OFF"}
+          </button>
         </nav>
 
         <main className="preview-main">
-          {view === "login" && <LoginForm />}
-          {view === "signup" && <SignupForm />}
+          {view === "login" && (
+            <LoginForm
+              captchaEnabled={captchaEnabled}
+              captchaProvider="hcaptcha"
+              captchaSiteKey={HCAPTCHA_TEST_SITE_KEY}
+            />
+          )}
+          {view === "signup" && (
+            <SignupForm
+              captchaEnabled={captchaEnabled}
+              captchaProvider="hcaptcha"
+              captchaSiteKey={HCAPTCHA_TEST_SITE_KEY}
+            />
+          )}
           {view === "reset-request" && <PasswordResetForm mode="request" />}
           {view === "reset-confirm" && <PasswordResetForm mode="confirm" />}
           {view === "callback" && <OAuthCallback />}

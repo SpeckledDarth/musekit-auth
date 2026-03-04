@@ -1,18 +1,24 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import { Button } from "@musekit/design-system";
 import { Input } from "@musekit/design-system";
 import { Label } from "@musekit/design-system";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@musekit/design-system";
 import { useAuth } from "../provider";
 import { OAuthButtons } from "./OAuthButtons";
+import { CaptchaWidget, type CaptchaWidgetRef } from "./CaptchaWidget";
+
+type CaptchaProvider = "hcaptcha" | "recaptcha-v2" | "recaptcha-v3" | "turnstile";
 
 interface LoginFormProps {
   onSuccess?: () => void;
   redirectTo?: string;
   showMagicLink?: boolean;
   featureToggles?: Record<string, boolean>;
+  captchaEnabled?: boolean;
+  captchaProvider?: CaptchaProvider;
+  captchaSiteKey?: string;
 }
 
 export function LoginForm({
@@ -20,6 +26,9 @@ export function LoginForm({
   redirectTo,
   showMagicLink = true,
   featureToggles,
+  captchaEnabled = false,
+  captchaProvider = "hcaptcha",
+  captchaSiteKey = "",
 }: LoginFormProps) {
   const { signIn, signInWithMagicLink } = useAuth();
   const [email, setEmail] = useState("");
@@ -28,6 +37,13 @@ export function LoginForm({
   const [loading, setLoading] = useState(false);
   const [magicLinkMode, setMagicLinkMode] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<CaptchaWidgetRef>(null);
+
+  const needsInteractiveCaptcha =
+    captchaEnabled && captchaProvider !== "recaptcha-v3";
+  const submitDisabled =
+    loading || (needsInteractiveCaptcha && !captchaToken);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -39,13 +55,21 @@ export function LoginForm({
         const { error: err } = await signInWithMagicLink(email);
         if (err) {
           setError(err.message);
+          captchaRef.current?.reset();
+          setCaptchaToken(null);
         } else {
           setMagicLinkSent(true);
         }
       } else {
-        const { error: err } = await signIn(email, password);
+        const { error: err } = await signIn(
+          email,
+          password,
+          captchaEnabled ? captchaToken ?? undefined : undefined
+        );
         if (err) {
           setError(err.message);
+          captchaRef.current?.reset();
+          setCaptchaToken(null);
         } else {
           onSuccess?.();
           if (redirectTo) {
@@ -143,7 +167,23 @@ export function LoginForm({
             </div>
           )}
 
-          <Button type="submit" className="w-full" loading={loading}>
+          {captchaEnabled && captchaSiteKey && (
+            <CaptchaWidget
+              ref={captchaRef}
+              provider={captchaProvider}
+              siteKey={captchaSiteKey}
+              onVerify={(token) => setCaptchaToken(token)}
+              onError={(err) => setError(`CAPTCHA error: ${err}`)}
+              onExpire={() => setCaptchaToken(null)}
+            />
+          )}
+
+          <Button
+            type="submit"
+            className="w-full"
+            loading={loading}
+            disabled={submitDisabled}
+          >
             {magicLinkMode ? "Send magic link" : "Sign in"}
           </Button>
         </form>
