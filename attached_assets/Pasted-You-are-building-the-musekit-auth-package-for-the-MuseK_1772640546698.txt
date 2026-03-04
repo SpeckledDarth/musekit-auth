@@ -1,0 +1,51 @@
+You are building the @musekit/auth package for the MuseKit SaaS platform.
+
+This module provides the complete authentication system using Supabase Auth.
+The Supabase project already has auth configured with OAuth providers.
+
+## What to Build
+
+### Auth Clients (src/clients.ts)
+- createBrowserClient() and createServerClient() wrappers
+- These use the Supabase clients from @musekit/database
+
+### Auth Provider (src/provider.tsx)
+- AuthProvider React context
+- useAuth() hook returning: user, loading, signIn, signUp, signOut, signInWithOAuth
+
+### Page Components (src/components/)
+- LoginForm — email/password fields + OAuth buttons (Google, GitHub, Apple, Twitter/X) + Magic Link option
+- SignupForm — email/password + OAuth + email verification flow
+- PasswordResetForm — request reset + confirm new password
+- OAuthCallback — handles OAuth redirect
+
+### Middleware (src/middleware.ts)
+- authMiddleware() — Next.js middleware for protected routes
+- Checks session, redirects unauthenticated users to /login
+- Allows public routes (/, /login, /signup, /api/auth/*)
+
+### Route Protection (src/guards.ts)
+- withAuth(Component) — HOC that wraps a page with auth check
+- withRole(Component, role) — HOC that checks user role (admin, member, viewer)
+- requireAuth(request) — Server-side auth check for API routes
+
+### Dependencies
+- @musekit/shared (from github:SpeckledDarth/musekit-shared)
+- @musekit/database (from github:SpeckledDarth/musekit-database)
+- @musekit/design-system (from github:SpeckledDarth/musekit-design-system)
+
+### Supabase Tables Used
+- profiles (read/write — user profile data)
+- organizations (read — org membership checks)
+- team_members (read — role checks)
+- feature_toggles (read — which OAuth providers are enabled)
+
+### Reference Code
+Original: github.com/SpeckledDarth/master-saas-muse
+Look in: src/app/(auth)/, src/lib/auth/, src/components/auth/, src/middleware.ts
+
+### Rules
+- All form components use @musekit/design-system components (Button, Input, Card, Label)
+- OAuth provider buttons should check feature_toggles to show/hide based on admin settings
+- Create replit.md and MODULE.md
+- Export everything from src/index.ts
