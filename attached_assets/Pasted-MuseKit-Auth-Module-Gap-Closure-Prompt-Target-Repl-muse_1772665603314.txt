@@ -1,0 +1,76 @@
+MuseKit Auth Module — Gap Closure Prompt
+Target Repl: musekit-auth (isolated auth module Repl) Package: packages/auth/ Stack: React 18, TypeScript, Tailwind CSS v3, Supabase Auth Depends on: Admin module completing CAPTCHA admin config (Gap 10 in musekit-admin.md) — the admin provides the settings, this module consumes them.
+
+Existing Code Context
+LoginForm (components/LoginForm.tsx — 173 lines)
+Email/password form with validation
+OAuth buttons section
+Magic link option
+"Forgot password?" link
+Uses Supabase signInWithPassword
+Exports as default component
+SignupForm (components/SignupForm.tsx — 160 lines)
+Email/password/confirm password form
+Terms acceptance checkbox
+OAuth buttons section
+Uses Supabase signUp
+Exports as default component
+AuthProvider (provider.tsx — 167 lines)
+Wraps app with auth context
+useAuth hook exposes: user, session, loading, signIn, signUp, signOut, signInWithOAuth, resetPassword
+Handles auth state changes via onAuthStateChange
+Gap: CAPTCHA on Auth Forms (#26) — MEDIUM
+Files: components/LoginForm.tsx, components/SignupForm.tsx Current state: No CAPTCHA integration. Forms submit directly. Required:
+
+LoginForm Changes
+Accept optional props: captchaEnabled?: boolean, captchaProvider?: 'hcaptcha' | 'recaptcha-v2' | 'recaptcha-v3' | 'turnstile', captchaSiteKey?: string
+When captchaEnabled is true:
+Render the appropriate CAPTCHA widget above the submit button
+Disable the submit button until CAPTCHA is completed (for v2/hCaptcha/Turnstile) or automatically get token (for v3)
+Include the CAPTCHA token in the sign-in request (pass via Supabase options.captchaToken)
+Dynamically load the CAPTCHA provider script only when enabled (avoid loading scripts when CAPTCHA is off)
+Handle CAPTCHA errors gracefully (show error message, allow retry)
+Reset CAPTCHA on form submission failure
+SignupForm Changes
+Same prop interface as LoginForm
+Same CAPTCHA widget rendering and token handling
+Include CAPTCHA token in the sign-up request
+Implementation Approach
+Create a shared CaptchaWidget component in components/CaptchaWidget.tsx:
+interface CaptchaWidgetProps {
+  provider: 'hcaptcha' | 'recaptcha-v2' | 'recaptcha-v3' | 'turnstile';
+  siteKey: string;
+  onVerify: (token: string) => void;
+  onError?: (error: string) => void;
+  onExpire?: () => void;
+}
+The widget handles:
+Dynamic script loading for the selected provider
+Rendering the CAPTCHA container
+Callback management (verify, error, expire)
+Cleanup on unmount
+Both LoginForm and SignupForm import and use CaptchaWidget when props indicate CAPTCHA is enabled
+Script URLs by Provider
+hCaptcha: https://js.hcaptcha.com/1/api.js
+reCAPTCHA v2/v3: https://www.google.com/recaptcha/api.js
+Cloudflare Turnstile: https://challenges.cloudflare.com/turnstile/v0/api.js
+Supabase CAPTCHA Integration
+Supabase Auth natively supports hCaptcha and Turnstile. Pass the token:
+
+const { error } = await supabase.auth.signInWithPassword({
+  email,
+  password,
+  options: { captchaToken }
+});
+For reCAPTCHA, the token may need to be verified server-side via the Supabase dashboard CAPTCHA settings.
+
+Acceptance Criteria
+LoginForm and SignupForm accept optional CAPTCHA props
+When CAPTCHA is disabled (default), forms work exactly as before — no visual or behavioral changes
+When CAPTCHA is enabled, the correct provider widget renders
+Submit is blocked until CAPTCHA is completed (v2/hCaptcha/Turnstile)
+CAPTCHA token is included in Supabase auth requests
+CAPTCHA resets on failed submission
+Provider scripts are only loaded when CAPTCHA is enabled
+No TypeScript errors
+New CaptchaWidget component is exported from the package index
