@@ -89,9 +89,9 @@ export function SignupForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-center text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-center text-sm text-muted-foreground">
             Already verified?{" "}
-            <a href="/login" className="text-primary-500 hover:underline">
+            <a href="/login" className="text-primary hover:underline">
               Sign in
             </a>
           </p>
@@ -111,16 +111,16 @@ export function SignupForm({
 
         <div className="relative my-4">
           <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-gray-300 dark:border-gray-600" />
+            <span className="w-full border-t border-border" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-gray-500 dark:bg-gray-900 dark:text-gray-400">or</span>
+            <span className="bg-card px-2 text-muted-foreground">or</span>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
+            <div className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
               {error}
             </div>
           )}
@@ -186,9 +186,9 @@ export function SignupForm({
           </Button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-gray-500 dark:text-gray-400">
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
-          <a href="/login" className="text-primary-500 hover:underline">
+          <a href="/login" className="text-primary hover:underline">
             Sign in
           </a>
         </p>

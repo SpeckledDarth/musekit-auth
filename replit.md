@@ -64,6 +64,15 @@ postcss.config.js          — PostCSS configuration
 
 All form components use `@musekit/design-system` primitives (Button, Input, Card, Label). OAuth provider buttons are controlled by `featureToggles` prop which maps to the `feature_toggles` Supabase table.
 
+## Theming / CSS Variables
+
+All components use semantic Tailwind classes backed by CSS variables from the shared design system preset. No hardcoded color values (bg-white, bg-gray-*, text-gray-*, border-gray-*, etc.) are used in src/. Key mappings:
+
+- Backgrounds: `bg-card`, `bg-background`, `bg-destructive/10`
+- Text: `text-foreground`, `text-muted-foreground`, `text-destructive`, `text-primary`
+- Borders: `border-border`, `border-input`, `border-destructive/20`
+- Buttons: `bg-primary text-primary-foreground` (via design system Button component)
+
 ## CAPTCHA Support
 
 LoginForm and SignupForm accept optional CAPTCHA props:
