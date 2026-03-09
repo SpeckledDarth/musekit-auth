@@ -1,0 +1,80 @@
+Prompt 43: musekit-auth — CSS Variable Migration (Login, Signup, Reset Password)
+Module Repl
+musekit-auth (GitHub: SpeckledDarth/musekit-auth)
+
+Context
+The auth package renders login, signup, and password reset forms — the first visual impression for new users. These forms use hardcoded Tailwind colors for buttons, inputs, cards, and links. After Prompt 38 (ThemeInjector) and Prompt 39 (shared Tailwind preset), all CSS variables are available.
+
+Reference: See docs/current/css-variable-contract.md for the complete list of available CSS variables, their types, defaults, and recommended Tailwind class replacements.
+
+Current State (verified March 9, 2026)
+No Tailwind Config
+packages/auth/ does NOT have its own tailwind.config.ts. It relies on the consuming app's config. The shared preset from Prompt 39 will be available via apps/web/tailwind.config.ts.
+
+Components (~10+ hardcoded references)
+Located in src/components/:
+
+LoginForm.tsx — login form with email/password inputs and OAuth buttons
+SignupForm.tsx — registration form
+PasswordResetForm.tsx — password reset form (note: file is PasswordResetForm.tsx, NOT ResetPasswordForm.tsx)
+OAuthButtons.tsx — Google, GitHub, Apple, Twitter OAuth buttons
+OAuthCallback.tsx — OAuth callback handler (has border-gray-300 spinner)
+CaptchaWidget.tsx — captcha container (hCaptcha, reCAPTCHA, Turnstile)
+Hardcoded classes likely include: bg-white, bg-gray-*, text-gray-*, border-gray-*, hardcoded button colors, hardcoded input styling.
+
+The Fix
+1. Migrate ALL Form Components
+LoginForm.tsx, SignupForm.tsx, PasswordResetForm.tsx:
+
+Form container: bg-white → bg-card, border-gray-* → border-border
+Headings: text-gray-900 → text-foreground, apply font-heading
+Body text/labels: text-gray-* → text-foreground or text-muted-foreground
+Input fields: border-gray-* → border-input, bg-white → bg-background
+Primary buttons (Login/Signup/Reset): bg-blue-* or similar → bg-primary text-primary-foreground
+Links: hardcoded blue → text-primary
+Error messages: hardcoded red → text-destructive
+Dark mode variants: dark:bg-gray-* → dark:bg-card, dark:text-white → dark:text-foreground
+OAuthButtons.tsx:
+
+OAuth button containers may have hardcoded backgrounds/borders
+Replace with semantic: bg-background border-border hover:bg-accent
+Keep provider-specific brand colors (Google red, GitHub black, etc.) ONLY for provider icons/logos — the button container itself should be neutral and themed
+OAuthCallback.tsx:
+
+Spinner: border-gray-300 border-t-primary-600 → border-border border-t-primary
+Background: replace any hardcoded grays with semantic equivalents
+CaptchaWidget.tsx:
+
+Container styling: replace any hardcoded backgrounds/borders
+The actual captcha widget is a third-party iframe — cannot be themed, but the wrapper can be
+2. Apply CSS Variables to Inputs and Buttons
+Auth forms should consume these CSS variables for fine-grained control:
+
+Inputs: border-width: var(--input-border-width), border-radius: var(--input-radius), padding: var(--input-padding-y) var(--input-padding-x), font-size: var(--input-font-size)
+Buttons: border-radius: var(--button-radius), padding: var(--button-padding-y) var(--button-padding-x), font-size: var(--button-font-size)
+These can be applied via inline styles or by ensuring the design system's <Input> and <Button> components (updated in Prompt 39) are used. If auth forms use custom input/button markup instead of design system components, apply the CSS variables directly.
+
+What NOT to Do
+Do NOT change any auth logic, Supabase auth calls, or OAuth flow
+Do NOT change the featureToggles prop system (already working per Prompt 37)
+Do NOT change component APIs or export signatures
+Do NOT modify third-party captcha widget behavior
+Do NOT remove provider-specific brand colors from OAuth icons (Google red, etc.)
+Do NOT create a tailwind.config.ts for this package — it uses the consuming app's config
+Verification Checklist
+Hardcoded Color Elimination
+ grep -r "bg-white" src/ returns zero results
+ grep -r "bg-gray-" src/ returns zero results
+ grep -r "text-gray-" src/ returns zero results
+ grep -r "border-gray-" src/ returns zero results
+ grep -r "bg-blue-" src/ returns zero results (unless OAuth provider brand colors)
+ grep -r "dark:bg-gray-" src/ returns zero results
+CSS Variables
+ Primary action buttons use bg-primary text-primary-foreground
+ Input fields use border-input bg-background
+ Error messages use text-destructive
+ Links use text-primary
+Build
+ npx tsc --noEmit passes with zero errors
+ No changes to any exports or component APIs
+ LoginForm, SignupForm, PasswordResetForm, OAuthButtons, OAuthCallback all still export correctly
